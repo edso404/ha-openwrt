@@ -77,6 +77,7 @@ from ..const import (
     DOMAIN,
 )
 from ..helpers import format_ap_device_id, get_via_device
+from ..mqtt.state import MqttPresenceState
 from ..repairs import (
     async_create_auth_repair,
     async_create_connection_lost_repair,
@@ -203,10 +204,7 @@ class OpenWrtDataCoordinator(
         self._device_last_seen: dict[str, float] = {}
         self.last_successful_update: datetime | None = None
         self._prev_network_stats: dict[str, dict[str, int]] = {}
-        self._mqtt_discovered: set[str] = set()
-        self._mqtt_discovery_started = False
-        self._mqtt_cleanup_done = False
-        self._mqtt_presence_configured = False
+        self._mqtt_state = MqttPresenceState()
         # Interface name to stable identifier mapping (for AP devices)
         self.interface_to_stable_id: dict[str, str] = {}
         self.active_device_identifiers: set[tuple[str, str]] = set()
@@ -262,6 +260,40 @@ class OpenWrtDataCoordinator(
             update_interval=timedelta(seconds=update_interval),
         )
 
+    # MQTT presence bookkeeping moved into MqttPresenceState. These properties
+    # keep the historical attribute names readable by tests and older callers.
+    @property
+    def _mqtt_discovered(self) -> set[str]:
+        return self._mqtt_state.discovered
+
+    @_mqtt_discovered.setter
+    def _mqtt_discovered(self, value: set[str]) -> None:
+        self._mqtt_state.discovered = value
+
+    @property
+    def _mqtt_discovery_started(self) -> bool:
+        return self._mqtt_state.discovery_started
+
+    @_mqtt_discovery_started.setter
+    def _mqtt_discovery_started(self, value: bool) -> None:
+        self._mqtt_state.discovery_started = value
+
+    @property
+    def _mqtt_cleanup_done(self) -> bool:
+        return self._mqtt_state.cleanup_done
+
+    @_mqtt_cleanup_done.setter
+    def _mqtt_cleanup_done(self, value: bool) -> None:
+        self._mqtt_state.cleanup_done = value
+
+    @property
+    def _mqtt_presence_configured(self) -> bool:
+        return self._mqtt_state.presence_configured
+
+    @_mqtt_presence_configured.setter
+    def _mqtt_presence_configured(self, value: bool) -> None:
+        self._mqtt_state.presence_configured = value
+
     async def _async_setup(self) -> None:
         """Set up (connect to device)."""
         # Load history and version from storage
@@ -272,12 +304,7 @@ class OpenWrtDataCoordinator(
                 if isinstance(stored_data, dict) and "devices" in stored_data:
                     loaded_devices = stored_data.get("devices", {})
                     self._last_version = stored_data.get("last_version")
-                    self._mqtt_cleanup_done = stored_data.get(
-                        "mqtt_cleanup_done", False
-                    )
-                    self._mqtt_presence_configured = stored_data.get(
-                        "mqtt_presence_configured", False
-                    )
+                    self._mqtt_state.load(stored_data)
                 elif isinstance(stored_data, dict):
                     # Legacy structure (direct dict of devices)
                     loaded_devices = stored_data
@@ -520,14 +547,7 @@ class OpenWrtDataCoordinator(
         await self._async_filter_and_track_devices(data)
 
         try:
-            await self._store.async_save(
-                {
-                    "devices": self._device_history,
-                    "last_version": self._last_version,
-                    "mqtt_cleanup_done": self._mqtt_cleanup_done,
-                    "mqtt_presence_configured": self._mqtt_presence_configured,
-                }
-            )
+            await self._store.async_save(self._async_history_payload())
         except Exception as err:
             _LOGGER.warning("Could not save persistent history: %s", err)
 

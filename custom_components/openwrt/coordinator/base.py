@@ -11,6 +11,7 @@ from homeassistant.helpers import storage
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from ..api.base import OpenWrtClient, OpenWrtData
+from ..mqtt.state import MqttPresenceState
 
 
 class CoordinatorBase(DataUpdateCoordinator[OpenWrtData]):
@@ -31,10 +32,7 @@ class CoordinatorBase(DataUpdateCoordinator[OpenWrtData]):
     _device_last_seen: dict[str, float]
     last_successful_update: datetime | None
     _prev_network_stats: dict[str, dict[str, int]]
-    _mqtt_discovered: set[str]
-    _mqtt_discovery_started: bool
-    _mqtt_cleanup_done: bool
-    _mqtt_presence_configured: bool
+    _mqtt_state: MqttPresenceState
     interface_to_stable_id: dict[str, str]
     active_device_identifiers: set[tuple[str, str]]
     router_id: str

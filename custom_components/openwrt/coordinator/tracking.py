@@ -311,14 +311,14 @@ class TrackingMixin(_Base):
                 )
                 if self.config_entry.options.get(CONF_MQTT_PRESENCE, False):
                     if (
-                        mac in self._mqtt_discovered
-                        or mac.lower() in self._mqtt_discovered
+                        mac in self._mqtt_state.discovered
+                        or mac.lower() in self._mqtt_state.discovered
                     ):
                         await self._async_discovery_mqtt_device_cleanup(mac)
                 continue
 
             # Handle MQTT Discovery if enabled. Prefer a name another entry
-            # resolved -- _mqtt_discovered suppresses a later republish, so a
+            # resolved -- state.discovered suppresses a later republish, so a
             # MAC published now would stick.
             if self.config_entry.options.get(CONF_MQTT_PRESENCE, False):
                 await self._async_discovery_mqtt_device(
@@ -460,15 +460,18 @@ class TrackingMixin(_Base):
         # Handle MQTT Discovery (Start or Cleanup)
         # Initial MQTT discovery if enabled, or cleanup if disabled
         if self.config_entry.options.get(CONF_MQTT_PRESENCE, False):
-            self._mqtt_presence_configured = True
-            self._mqtt_cleanup_done = False
-            if not self._mqtt_discovery_started:
-                self._mqtt_discovery_started = True
+            self._mqtt_state.presence_configured = True
+            self._mqtt_state.cleanup_done = False
+            if not self._mqtt_state.discovery_started:
+                self._mqtt_state.discovery_started = True
                 self.hass.async_create_task(self._async_discovery_loop(clean=False))
         else:
             # If MQTT is disabled, only clean up if it was previously configured/enabled
             # or if a pending cleanup has not yet completed.
-            if self._mqtt_presence_configured and not self._mqtt_cleanup_done:
+            if (
+                self._mqtt_state.presence_configured
+                and not self._mqtt_state.cleanup_done
+            ):
                 self.hass.async_create_task(self._async_discovery_loop(clean=True))
 
     @callback

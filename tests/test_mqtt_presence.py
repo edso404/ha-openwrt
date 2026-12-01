@@ -870,8 +870,8 @@ async def test_presence_templates_hostapd_variants_and_mlo(tmp_path) -> None:
         Path(__file__).resolve().parents[1]
         / "custom_components"
         / "openwrt"
-        / "helpers"
-        / "presence_templates"
+        / "mqtt"
+        / "scripts"
     )
     hostapd_init = (tpl_dir / "init.d" / "presence_hostapd").read_text(encoding="utf-8")
     event_sh = (tpl_dir / "scripts" / "presence_event.sh").read_text(encoding="utf-8")

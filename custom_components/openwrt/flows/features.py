@@ -23,11 +23,8 @@ from ..const import (
     CONF_ENABLE_VPN,
     CONF_MANUAL_TRACKED_DEVICES,
     CONF_MQTT_BROKER,
-    CONF_MQTT_PASSWORD,
     CONF_MQTT_PORT,
     CONF_MQTT_PRESENCE,
-    CONF_MQTT_USERNAME,
-    CONF_MQTT_ZONE,
     CONF_TRACK_DEVICES,
     CONF_TRACKED_DEVICES,
     CONNECTION_TYPE_LUCI_RPC,
@@ -35,8 +32,14 @@ from ..const import (
     CONNECTION_TYPE_UBUS,
     DOMAIN,
 )
+from ..mqtt.config import (
+    build_deploy_args as _build_mqtt_deploy_args,
+)
+from ..mqtt.config import (
+    mqtt_presence_schema,
+    mqtt_zone_schema,
+)
 from .helpers import (
-    _build_mqtt_deploy_args,
     _generate_package_table,
     _generate_permission_table,
     _resolve_tracked_device_label,
@@ -344,27 +347,7 @@ class FeaturesFlowMixin:
 
         return self.async_show_form(
             step_id="mqtt_presence",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_MQTT_PRESENCE, default=False): bool,
-                    vol.Optional(
-                        CONF_MQTT_BROKER,
-                        default=self._data.get(CONF_MQTT_BROKER, ""),
-                    ): str,
-                    vol.Optional(
-                        CONF_MQTT_PORT,
-                        default=self._data.get(CONF_MQTT_PORT, 1883),
-                    ): int,
-                    vol.Optional(
-                        CONF_MQTT_USERNAME,
-                        default=self._data.get(CONF_MQTT_USERNAME, ""),
-                    ): str,
-                    vol.Optional(
-                        CONF_MQTT_PASSWORD,
-                        default=self._data.get(CONF_MQTT_PASSWORD, ""),
-                    ): str,
-                }
-            ),
+            data_schema=mqtt_presence_schema(self._data),
             errors=errors,
         )
 
@@ -379,16 +362,7 @@ class FeaturesFlowMixin:
 
         return self.async_show_form(
             step_id="mqtt_zone",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_MQTT_ZONE,
-                        default=self._data.get(CONF_MQTT_ZONE, "zone.home"),
-                    ): selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="zone")
-                    ),
-                }
-            ),
+            data_schema=mqtt_zone_schema(self._data),
         )
 
     async def async_step_do_deploy_mqtt_presence(self) -> ConfigFlowResult:

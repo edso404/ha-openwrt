@@ -9,15 +9,9 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
 )
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-from homeassistant.helpers import selector
 
 from ..const import (
-    CONF_MQTT_BROKER,
-    CONF_MQTT_PASSWORD,
-    CONF_MQTT_PORT,
     CONF_MQTT_PRESENCE,
-    CONF_MQTT_USERNAME,
-    CONF_MQTT_ZONE,
     CONF_REDEPLOY_USER,
     CONNECTION_TYPE_LUCI_RPC,
     CONNECTION_TYPE_SSH,
@@ -25,8 +19,10 @@ from ..const import (
     DATA_COORDINATOR,
     DOMAIN,
 )
-from .helpers import (
-    _build_mqtt_deploy_args,
+from ..mqtt.config import build_deploy_args as _build_mqtt_deploy_args
+from ..mqtt.config import (
+    mqtt_presence_schema,
+    mqtt_zone_schema,
     should_redeploy_mqtt_presence,
 )
 
@@ -80,30 +76,7 @@ class OptionsMqttFlowMixin:
         current = self._config_entry.options
         return self.async_show_form(
             step_id="options_mqtt_presence",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_MQTT_PRESENCE,
-                        default=True,
-                    ): bool,
-                    vol.Optional(
-                        CONF_MQTT_BROKER,
-                        default=current.get(CONF_MQTT_BROKER, ""),
-                    ): str,
-                    vol.Optional(
-                        CONF_MQTT_PORT,
-                        default=current.get(CONF_MQTT_PORT, 1883),
-                    ): int,
-                    vol.Optional(
-                        CONF_MQTT_USERNAME,
-                        default=current.get(CONF_MQTT_USERNAME, ""),
-                    ): str,
-                    vol.Optional(
-                        CONF_MQTT_PASSWORD,
-                        default=current.get(CONF_MQTT_PASSWORD, ""),
-                    ): str,
-                }
-            ),
+            data_schema=mqtt_presence_schema(current),
             errors=errors,
         )
 
@@ -119,16 +92,7 @@ class OptionsMqttFlowMixin:
         current = self._config_entry.options
         return self.async_show_form(
             step_id="options_mqtt_zone",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_MQTT_ZONE,
-                        default=current.get(CONF_MQTT_ZONE, "zone.home"),
-                    ): selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="zone")
-                    ),
-                }
-            ),
+            data_schema=mqtt_zone_schema(current),
         )
 
     async def async_step_options_do_deploy_mqtt_presence(self) -> ConfigFlowResult:

@@ -51,17 +51,21 @@ from .flows.auth import AuthFlowMixin
 from .flows.discovery import MAX_CONCURRENT_REVERSE_DNS, DiscoveryFlowMixin
 from .flows.features import FeaturesFlowMixin
 from .flows.helpers import (
-    MQTT_PRESENCE_REDEPLOY_KEYS,
-    _build_mqtt_deploy_args,
     _generate_diagnostic_report,
     _generate_package_table,
     _generate_permission_table,
     _resolve_tracked_device_label,
-    should_redeploy_mqtt_presence,
-    should_remove_mqtt_presence,
 )
 from .flows.options import OpenWrtOptionsFlow
 from .flows.provisioning import ProvisioningFlowMixin
+from .mqtt.config import (
+    MQTT_PRESENCE_REDEPLOY_KEYS,
+    should_redeploy_mqtt_presence,
+    should_remove_mqtt_presence,
+)
+from .mqtt.config import (
+    build_deploy_args as _build_mqtt_deploy_args,
+)
 
 _LOGGER = logging.getLogger(__name__)
 

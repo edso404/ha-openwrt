@@ -4,91 +4,23 @@ from __future__ import annotations
 
 import contextlib
 import logging
-from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.helpers import device_registry as dr
 
-from ..const import (
-    CONF_CONSIDER_HOME,
-    CONF_MANUAL_TRACKED_DEVICES,
-    CONF_MQTT_BROKER,
-    CONF_MQTT_PASSWORD,
-    CONF_MQTT_PORT,
-    CONF_MQTT_PRESENCE,
-    CONF_MQTT_USERNAME,
-    CONF_MQTT_ZONE,
-    CONF_REDEPLOY_MQTT,
-    CONF_TRACKED_DEVICES,
-)
-
 _LOGGER = logging.getLogger(__name__)
 
-# Configuration options that require redeploying MQTT presence scripts to the router when changed
-MQTT_PRESENCE_REDEPLOY_KEYS = {
-    CONF_MQTT_BROKER,
-    CONF_MQTT_PORT,
-    CONF_MQTT_USERNAME,
-    CONF_MQTT_PASSWORD,
-    CONF_MQTT_ZONE,
-    CONF_CONSIDER_HOME,
-    CONF_TRACKED_DEVICES,
-    CONF_MANUAL_TRACKED_DEVICES,
-}
-
-
-def should_redeploy_mqtt_presence(
-    current_options: Mapping[str, Any],
-    new_options: Mapping[str, Any],
-) -> bool:
-    """Check if MQTT presence configuration or any associated parameter has changed."""
-    # 1. Newly enabled
-    if new_options.get(CONF_MQTT_PRESENCE) and not current_options.get(
-        CONF_MQTT_PRESENCE
-    ):
-        return True
-
-    # 2. Currently enabled: check explicitly requested redeploy or parameter changes
-    if new_options.get(CONF_MQTT_PRESENCE):
-        if new_options.get(CONF_REDEPLOY_MQTT):
-            return True
-        for key in MQTT_PRESENCE_REDEPLOY_KEYS:
-            if key in new_options and new_options[key] != current_options.get(key):
-                return True
-
-    return False
-
-
-def should_remove_mqtt_presence(
-    current_options: Mapping[str, Any],
-    new_options: Mapping[str, Any],
-) -> bool:
-    """Check if MQTT presence was previously enabled but is now disabled."""
-    return bool(
-        current_options.get(CONF_MQTT_PRESENCE, False)
-        and not new_options.get(CONF_MQTT_PRESENCE, False)
-    )
-
-
-def _build_mqtt_deploy_args(
-    data: Mapping[str, Any],
-) -> tuple[dict[str, Any], list[str], Any]:
-    """Build MQTT presence deployment parameters from configuration data."""
-    mqtt_config = {
-        "broker": data.get(CONF_MQTT_BROKER, ""),
-        "port": data.get(CONF_MQTT_PORT, 1883),
-        "username": data.get(CONF_MQTT_USERNAME, ""),
-        "password": data.get(CONF_MQTT_PASSWORD, ""),
-        "zone": data.get(CONF_MQTT_ZONE, "zone.home"),
-    }
-
-    tracked_devices: list[str] = list(data.get(CONF_TRACKED_DEVICES, []))
-    manual_devices = data.get(CONF_MANUAL_TRACKED_DEVICES, "")
-    if isinstance(manual_devices, str) and manual_devices.strip():
-        tracked_devices.extend(manual_devices.splitlines())
-
-    consider_home = data.get(CONF_CONSIDER_HOME)
-    return mqtt_config, tracked_devices, consider_home
+# MQTT presence helpers live in openwrt/mqtt/config.py; re-exported here so the
+# existing flow imports keep working.
+from ..mqtt.config import (  # noqa: E402
+    MQTT_PRESENCE_REDEPLOY_KEYS as MQTT_PRESENCE_REDEPLOY_KEYS,
+)
+from ..mqtt.config import (  # noqa: E402
+    should_redeploy_mqtt_presence as should_redeploy_mqtt_presence,
+)
+from ..mqtt.config import (  # noqa: E402
+    should_remove_mqtt_presence as should_remove_mqtt_presence,
+)
 
 
 def _resolve_tracked_device_label(
